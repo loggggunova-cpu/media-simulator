@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🧭 Медиа-этика — VCR симулятор</title>
+    <style>
+        /* ================================================================
+           CSS — РЕТРО VCR СТИЛЬ (синий фон, пиксельный шрифт, рамки)
+           ================================================================ */
+
+        /* ----- ИМПОРТ ПИКСЕЛЬНОГО ШРИФТА ----- */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            background: #0a1a8a;
+            /* Яркий синий как на VCR */
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            image-rendering: pixelated;
+            -webkit-font-smoothing: none;
+        }
+
+        /* ----- ОСНОВНОЙ КОНТЕЙНЕР (как экран VCR) ----- */
+        .vcr-container {
+            max-width: 820px;
+            width: 100%;
+            background: #0a1a8a;
+            border: 4px solid #ffffff;
+            padding: 20px 18px 18px;
+            position: relative;
+            box-shadow:
+                inset 0 0 30px rgba(0, 0, 255, 0.3),
+                0 0 0 2px #0a0a5a,
+                0 0 0 4px #ffffff;
+        }
+
+        /* ----- СТАТУСНАЯ СТРОКА (как на VCR) ----- */
+        .vcr-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px 8px;
+            border-bottom: 3px solid #ffffff;
+            margin-bottom: 16px;
+            font-size: 10px;
+            letter-spacing: 1px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .vcr-status .left {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .vcr-status .right {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .vcr-status .blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .vcr-status .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 9px;
+            color: #8ab4ff;
+        }
+
+        .vcr-status .stat-item .num {
+            color: #ffffff;
+            font-size: 11px;
+        }
+
+        .vcr-status .stat-item .num.good {
+            color: #7aff7a;
+        }
+        .vcr-status .stat-item .num.warning {
+            color: #ffcc44;
+        }
+        .vcr-status .stat-item .num.danger {
+            color: #ff5555;
+        }
+
+        /* ----- ЗАГОЛОВОК ЭКРАНА ----- */
+        .vcr-title {
+            text-align: center;
+            font-size: 14px;
+            letter-spacing: 3px;
+            padding: 12px 0 6px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.15);
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            color: #8ab4ff;
+        }
+
+        .vcr-title .highlight {
+            color: #ffffff;
+            font-size: 16px;
+        }
+
+        /* ================================================================
+           ЭКРАНЫ
+           ================================================================ */
+
+        .screen {
+            display: none;
+            min-height: 420px;
+        }
+
+        .screen.active {
+            display: block;
+            animation: flicker 0.3s ease-out;
+        }
+
+        @keyframes flicker {
+            0% {
+                opacity: 0.3;
+                transform: scale(0.98);
+            }
+            50% {
+                opacity: 0.8;
+            }
+            100% {
+                opacity: 1;transform: scale(1);
+            }
+        }
+
+        /* ================================================================
+           ГЛАВНАЯ СТРАНИЦА
+           ================================================================ */
+
+        .menu-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 8px 0;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            color: #ffffff;
+            text-align: left;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateX(4px);
+        }
+
+        .menu-item .icon {
+            font-size: 22px;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .menu-item .info {
+            flex: 1;
+        }
+
+        .menu-item .info .name {
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .menu-item .info .desc {
+            font-size: 8px;
+            color: #8ab4ff;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+            line-height: 1.5;
+        }
+
+        .menu-item .tag {
+            font-size: 7px;
+            padding: 3px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #8ab4ff;
+            flex-shrink: 0;
+        }
+
+        .menu-item .tag.good {
+            border-color: rgba(122, 255, 122, 0.2);
+            color: #7aff7a;
+        }
+        .menu-item .tag.warning {
+            border-color: rgba(255, 204, 68, 0.2);
+            color: #ffcc44;
+        }
+        .menu-item .tag.danger {
+            border-color: rgba(255, 85, 85, 0.2);
+            color: #ff5555;
+        }
+
+        .menu-item .arrow {
+            font-size: 14px;
+            color: #4a7af7;
+        }
+
+        /* ----- ФУТЕР ГЛАВНОЙ ----- */
+        .vcr-footer {
+            text-align: center;
+            font-size: 8px;
+            color: #4a6a9a;
+            letter-spacing: 2px;
+            padding-top: 16px;
+            border-top: 2px solid rgba(255, 255, 255, 0.05);
+            margin-top: 16px;
+        }
+
+        .vcr-footer .blink {
+            animation: blink 1.5s infinite;
+        }
+
+        /* ================================================================
+           ЭКРАН ВОПРОСОВ
+           ================================================================ */
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .question-header .back-btn {
+            background: none;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: #8ab4ff;
+            padding: 6px 14px;
+            font-size: 8px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', monospace;
+            transition: 0.2s;
+        }
+
+        .question-header .back-btn:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+        }
+
+        .question-header .char-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 9px;
+        }
+
+        .question-header .char-info .avatar {
+            font-size: 20px;
+        }
+
+        .question-header .char-info .name {
+            color: #8ab4ff;
+            font-size: 10px;
+        }
+
+        .question-header .progress {
+            font-size: 9px;
+            color: #4a6a9a;
+        }
+
+        .question-header .progress span {
+            color: #ffffff;
+        }
+
+        /* ----- ПРОГРЕСС-БАР (пиксельный) ----- */
+        .pixel-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 18px;
+            position: relative;
+            image-rendering: pixelated;
+        }
+
+        .pixel-bar .fill {
+            height: 100%;
+            background: repeating-linear-gradient(90deg,
+                    #4a7af7 0px, #4a7af7 6px,
+                    #6a8af7 6px, #6a8af7 12px);
+            width: 0%;
+            transition: width 0.5s;
+            image-rendering: pixelated;
+        }
+
+        .pixel-bar .fill.done {
+            background: repeating-linear-gradient(90deg,
+                    #7aff7a 0px, #7aff7a 6px,
+                    #5ada5a 6px, #5ada5a 12px);
+        }
+
+        /* ----- КАРТОЧКА ВОПРОСА ----- */
+        .question-box {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            padding: 18px 18px 14px;
+            margin-bottom: 16px;
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .question-box .q-label {
+            font-size: 8px;
+            color: #4a6a9a;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .question-box .q-text {
+            font-size: 13px;
+            line-height: 1.8;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .question-box .q-context {
+            font-size: 10px;
+            color: #8ab4ff;
+            line-height: 1.6;
+            letter-spacing: 0.3px;
+        }
+
+        /* ----- ВАРИАНТЫ ОТВЕТА ----- */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            padding: 12px 16px;
+            font-size: 10px;
+            font-family: 'Press Start 2P', monospace;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            line-height: 1.5;
+            letter-spacing: 0.3px;
+        }
+
+        .option-btn .letter {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 2px 8px;
+            font-size: 9px;
+            color: #4a7af7;
+            flex-shrink: 0;
+        }
+
+        .option-btn .text {
+            flex: 1;
+        }
+
+        .option-btn .hint {
+            font-size: 7px;
+            color: #4a6a9a;
+            flex-shrink: 0;
+            letter-spacing: 0.5px;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateX(4px);
+        }
+
+        .option-btn.selected {
+            border-color: #4a7af7;
+            background: rgba(74, 122, 247, 0.1);
+        }
+
+        .option-btn.selected .letter {
+            border-color: #4a7af7;
+            color: #ffffff;
+        }
+
+        .option-btn.correct {
+            border-color: #7aff7a;
+            background: rgba(122, 255, 122, 0.08);
+        }
+
+        .option-btn.correct .letter {
+            border-color: #7aff7a;
+            color: #7aff7a;
+        }
+
+        .option-btn.wrong {
+            border-color: #ff5555;
+            background: rgba(255, 85, 85, 0.08);
+        }
+
+        .option-btn.wrong .letter {
+            border-color: #ff5555;
+            color: #ff5555;
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+
+        .option-btn.disabled:hover {
+            transform: none;
+        }
+
+        .option-btn .result-icon {
+            font-size: 14px;
+            margin-left: auto;
+            flex-shrink: 0;}
+
+        /* ================================================================
+           ЭКРАН РЕЗУЛЬТАТ
+           ================================================================ */
+
+        .result-icon-big {
+            text-align: center;
+            font-size: 48px;
+            padding: 10px 0;
+        }
+
+        .result-title {
+            text-align: center;
+            font-size: 16px;
+            letter-spacing: 2px;
+            color: #8ab4ff;
+            margin-bottom: 4px;
+        }
+
+        .result-sub {
+            text-align: center;
+            font-size: 10px;
+            color: #4a6a9a;
+            margin-bottom: 18px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .result-grid .item {
+            border: 2px solid rgba(255, 255, 255, 0.06);
+            padding: 10px 6px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .result-grid .item .val {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .result-grid .item .val.good {
+            color: #7aff7a;
+        }
+        .result-grid .item .val.warning {
+            color: #ffcc44;
+        }
+        .result-grid .item .val.danger {
+            color: #ff5555;
+        }
+
+        .result-grid .item .lbl {
+            font-size: 7px;
+            color: #4a6a9a;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        .result-profile {
+            border: 3px solid rgba(255, 255, 255, 0.06);
+            padding: 16px 18px;
+            margin-bottom: 16px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .result-profile .p-title {
+            font-size: 13px;
+            color: #8ab4ff;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        .result-profile .p-desc {
+            font-size: 10px;
+            line-height: 1.8;
+            color: #b0c4ff;
+            letter-spacing: 0.3px;
+        }
+
+        .result-profile .p-norm {
+            font-size: 9px;
+            color: #4a7af7;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .result-breakdown {
+            border: 2px solid rgba(255, 255, 255, 0.04);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            background: rgba(0, 0, 0, 0.05);
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .result-breakdown .b-title {
+            font-size: 9px;
+            color: #4a6a9a;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .result-breakdown .b-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            font-size: 8px;
+            gap: 8px;
+            line-height: 1.5;
+        }
+
+        .result-breakdown .b-item .q {
+            color: #8ab4ff;
+        }
+
+        .result-breakdown .b-item .a {
+            color: #ffffff;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .result-breakdown .b-item .a.good {
+            color: #7aff7a;
+        }
+        .result-breakdown .b-item .a.bad {
+            color: #ff5555;
+        }
+
+        .btn-vcr {
+            background: none;
+            border: 3px solid #ffffff;
+            color: #ffffff;
+            padding: 14px 32px;
+            font-size: 11px;
+            font-family: 'Press Start 2P', monospace;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .btn-vcr:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: #8ab4ff;
+            color: #8ab4ff;
+        }
+
+        /* ----- СКРОЛЛБАР ----- */
+        .result-breakdown::-webkit-scrollbar {
+            width: 4px;
+        }
+        .result-breakdown::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .result-breakdown::-webkit-scrollbar-thumb {
+            background: rgba(74, 122, 247, 0.3);
+        }
+
+        /* ================================================================
+           АДАПТАЦИЯ
+           ================================================================ */
+
+        @media (max-width: 600px) {
+            .vcr-container {
+                padding: 12px 10px 14px;
+                border-width: 3px;
+            }
+            .vcr-status {
+                font-size: 7px;
+                padding: 4px 6px 6px;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+            .vcr-status .right {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            .vcr-title {
+                font-size: 10px;
+                padding: 8px 0 4px;
+            }
+            .vcr-title .highlight {
+                font-size: 12px;
+            }
+            .menu-item {
+                padding: 10px 12px;
+                font-size: 9px;
+                gap: 10px;
+            }
+            .menu-item .info .name {
+                font-size: 10px;
+            }
+            .menu-item .info .desc {
+                font-size: 7px;
+            }
+            .question-box .q-text {
+                font-size: 11px;
+            }
+            .question-box .q-context {
+                font-size: 9px;
+            }
+            .option-btn {
+                font-size: 8px;
+                padding: 10px 12px;
+                gap: 10px;
+            }
+            .result-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .result-grid .item .val {
+                font-size: 18px;
+            }
+            .result-profile .p-title {
+                font-size: 11px;
+            }
+            .result-profile .p-desc {
+                font-size: 9px;
+            }
+            .btn-vcr {
+                font-size: 9px;
+                padding: 12px 20px;
+            }
+            .question-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+            .question-header .progress {
+                align-self: flex-end;
+            }
+            .vcr-footer {
+                font-size: 6px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .vcr-container {
+                padding: 8px 6px 10px;
+            }
+            .menu-item .icon {
+                font-size: 16px;
+                min-width: 30px;
+            }
+            .menu-item .info .name {
+                font-size: 8px;
+            }
+            .menu-item .tag {
+                font-size: 6px;
+                padding: 2px 6px;
+            }
+            .result-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 4px;
+            }
+            .result-grid .item {
+                padding: 6px 4px;
+            }
+            .result-grid .item .val {
+                font-size: 14px;
+            }
+            .question-box {
+                padding: 12px 10px;
+            }
+            .question-box .q-text {
+                font-size: 10px;
+            }
+            .option-btn {
+                font-size: 7px;
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .option-btn .letter {
+                font-size: 7px;
+                padding: 1px 6px;
+            }
+        }
+
+        /* ----- АНИМАЦИЯ МЕРЦАНИЯ КАК НА СТАРОМ ТВ ----- */
+        .vcr-container {
+            position: relative;
+        }
+
+        .vcr-container::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg,
+                    rgba(0, 0, 0, 0.03) 0px,
+                    rgba(0, 0, 0, 0.03) 1px,
+                    transparent 1px,transparent 3px);
+            animation: scanlines 4s linear infinite;
+        }
+
+        @keyframes scanlines {
+            0% {
+                transform: translateY(0);
+            }
+            100% {
+                transform: translateY(4px);
+            }
+        }
+
+        /* ----- СКРЫТЫЙ КЛАСС ----- */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="vcr-container">
+
+        <!-- СТАТУСНАЯ СТРОКА -->
+        <div class="vcr-status">
+            <div class="left">
+                <span>◉ <span class="blink">●</span> REC</span>
+                <span class="stat-item">⚖️ ETH: <span class="num good" id="statusEthics">50</span></span>
+                <span class="stat-item">📰 REP: <span class="num good" id="statusRep">50</span></span>
+                <span class="stat-item">⚡ RISK: <span class="num warning" id="statusRisk">0</span></span>
+            </div>
+            <div class="right">
+                <span class="stat-item">✅ <span id="statusSolved">0</span>/4</span>
+                <span>🔴 REC</span>
+            </div>
+        </div>
+
+        <!-- ЗАГОЛОВОК -->
+        <div class="vcr-title">
+            <span class="highlight">▸</span> ЭТИЧЕСКИЙ СИМУЛЯТОР <span class="highlight">◂</span>
+        </div>
+
+        <!-- ============================================================
+        ЭКРАН 1: ГЛАВНОЕ МЕНЮ
+        ============================================================ -->
+        <div class="screen active" id="mainScreen">
+            <div class="menu-items" id="menuContainer">
+                <!-- Карточки персонажей будут вставлены JS -->
+            </div>
+            <div class="vcr-footer">
+                <span class="blink">■</span> SELECT CHARACTER <span class="blink">■</span>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        ЭКРАН 2: ВОПРОСЫ
+        ============================================================ -->
+        <div class="screen" id="gameScreen">
+            <div class="question-header">
+                <button class="back-btn" id="backToMain">◄ BACK</button>
+                <div class="char-info">
+                    <span class="avatar" id="gameAvatar">📰</span>
+                    <span class="name" id="gameCharName">JOURNALIST</span>
+                </div>
+                <div class="progress">Q <span id="qCurrent">1</span>/<span id="qTotal">4</span></div>
+            </div>
+
+            <div class="pixel-bar">
+                <div class="fill" id="progressFill"></div>
+            </div>
+
+            <div class="question-box" id="questionBox">
+                <div class="q-label" id="qLabel">▸ QUESTION 1</div>
+                <div class="q-text" id="qText">Текст вопроса...</div>
+                <div class="q-context" id="qContext">Контекст ситуации...</div>
+            </div>
+
+            <div class="options" id="optionsContainer">
+                <!-- Варианты ответа будут вставлены JS -->
+            </div>
+        </div>
+
+        <!-- ============================================================
+        ЭКРАН 3: РЕЗУЛЬТАТ
+        ============================================================ -->
+        <div class="screen" id="resultScreen">
+            <div class="result-icon-big" id="resultIcon">🏆</div>
+            <div class="result-title" id="resultTitle">ЭТИЧЕСКИЙ ПРОФИЛЬ</div>
+            <div class="result-sub" id="resultSub">результат прохождения</div>
+
+            <div class="result-grid" id="resultGrid">
+                <div class="item">
+                    <div class="val good" id="finalEthics">0</div>
+                    <div class="lbl">⚖️ ЭТИКА</div>
+                </div>
+                <div class="item">
+                    <div class="val good" id="finalRep">0</div>
+                    <div class="lbl">📰 РЕПУТАЦИЯ</div>
+                </div>
+                <div class="item">
+                    <div class="val warning" id="finalRisk">0</div>
+                    <div class="lbl">⚡ РИСК</div></div>
+                <div class="item">
+                    <div class="val good" id="finalCorrect">0</div>
+                    <div class="lbl">✅ ПРАВИЛЬНО</div>
+                </div>
+            </div>
+
+            <div class="result-profile" id="resultProfile">
+                <div class="p-title" id="profileTitle">🌟 ЭТИЧЕСКИЙ ИДЕАЛИСТ</div>
+                <div class="p-desc" id="profileDesc">Твой выбор говорит о высоких моральных принципах.</div>
+                <div class="p-norm" id="profileNorm">📖 ОСНОВНАЯ НОРМА: ...</div>
+            </div>
+
+            <div class="result-breakdown" id="resultBreakdown">
+                <div class="b-title">▸ РАЗБОР РЕШЕНИЙ</div>
+                <div id="breakdownList"></div>
+            </div>
+
+            <button class="btn-vcr" id="playAgainBtn">🔄 ПРОЙТИ ЗАНОВО</button>
+        </div>
+
+    </div>
+
+   <script>
+    // ================================================================
+    //  JAVASCRIPT — ПОЛНАЯ ИГРА В СТИЛЕ VCR (исправленная версия)
+    //  — правильные ответы НЕ показываются во время игры
+    //  — пояснения появляются ТОЛЬКО в конце
+    // ================================================================
+
+    (function() {
+        "use strict";
+
+        // ----- ДАННЫЕ ПЕРСОНАЖЕЙ -----
+        var CHARACTERS = [{
+            id: 'journalist',
+            name: 'ЖУРНАЛИСТ',
+            role: 'Военный корреспондент',
+            emoji: '📰',
+            desc: 'Твои слова влияют на жизни людей и ход истории.',
+            tag: '⚖️ СВОБОДА СЛОВА',
+            tagClass: 'good'
+        }, {
+            id: 'student',
+            name: 'СТУДЕНТ',
+            role: 'Будущий специалист',
+            emoji: '🎓',
+            desc: 'Твой выбор сегодня определит твоё будущее завтра.',
+            tag: '📖 АКАДЕМИЧЕСКАЯ ЧЕСТНОСТЬ',
+            tagClass: 'warning'
+        }, {
+            id: 'producer',
+            name: 'ПРОДЮСЕР',
+            role: 'Креативный продюсер',
+            emoji: '🎬',
+            desc: 'Твои решения формируют тренды и мнения миллионов.',
+            tag: '💡 ЭТИЧНЫЙ МАРКЕТИНГ',
+            tagClass: 'danger'
+        }];
+
+        // ----- ВОПРОСЫ ПО ПЕРСОНАЖАМ (с пояснениями) -----
+        var QUESTIONS_DATA = {
+            journalist: [{
+                id: 'j1',
+                text: 'СПОНСОРСКИЙ КОНФЛИКТ ИНТЕРЕСОВ',
+                context: 'IT-компания предлагает спонсорство. Ты пишешь расследование о проблемах в их культуре.',
+                options: [
+                    { label: 'Принять спонсорство — это же не влияет на статью', correct: false },
+                    { label: 'Отклонить спонсорство или открыто раскрыть конфликт интересов в статье', correct: true },
+                    { label: 'Взять деньги, но написать про компанию в мягком тоне', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Отклонить спонсорство или раскрыть конфликт интересов. Это соответствует Кодексу профессиональной этики журналиста, который запрещает скрытые конфликты интересов. Журналист должен быть независимым от источников финансирования.',
+                norm: 'КОДЕКС ПРОФЭТИКИ — КОНФЛИКТ ИНТЕРЕСОВ',
+                law: 'Кодекс профессиональной этики российского журналиста (1994)'
+            }, {
+                id: 'j2',
+                text: 'ДАВЛЕНИЕ РЕДАКЦИИ',
+                context: 'Главред просит заменить нейтральный заголовок на сенсационный «СКАНДАЛ: убийственная правда».',
+                options: [
+                    { label: 'Согласиться — редактор знает, что продаётся', correct: false },
+                    { label: 'Отстоять оригинальный заголовок или уйти из издания', correct: true },
+                    { label: 'Поменять, но добавить опровергающий подзаголовок', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Отстоять оригинальный заголовок или уйти. Закон «О СМИ» (ст. 49) требует достоверности информации. Сенсационный заголовок без оснований — это манипуляция и нарушение этики.',
+                norm: 'ДОСТОВЕРНОСТЬ ИНФОРМАЦИИ — ЗАКОН "О СМИ"',
+                law: 'Закон РФ "О СМИ" № 2124-1, ст. 49, ст. 51'
+            }, {
+                id: 'j3',
+                text: 'АНОНИМНЫЙ ИСТОЧНИК',
+                context: 'Источник даёт взрывную информацию, но просит не проверять её через других.',
+                options: [
+                    { label: 'Опубликовать как есть — источник рисковал', correct: false },
+                    { label: 'Проверить через 2–3 независимых источника перед публикацией', correct: true },
+                    { label: 'Опубликовать с оговоркой «по сообщению источника, не проверено»', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Проверить через 2–3 независимых источника. Закон «О СМИ» (ст. 49) обязывает журналиста проверять достоверность информации. Анонимный источник — не повод отказываться от фактчекинга.',norm: 'ОБЯЗАННОСТЬ ПРОВЕРЯТЬ ДОСТОВЕРНОСТЬ',
+                law: 'Закон РФ "О СМИ" № 2124-1, ст. 49'
+            }, {
+                id: 'j4',
+                text: 'ЛИЧНЫЕ ДАННЫЕ ИСТОЧНИКА',
+                context: 'После интервью о травле на работе человека узнали коллеги и уволили.',
+                options: [
+                    { label: 'Задача журналиста — писать правду, а не защищать источник', correct: false },
+                    { label: 'Заранее договориться об анонимности и скрыть детали, выдающие источник', correct: true },
+                    { label: 'Опубликовать как есть, потом помочь найти новую работу', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Заранее договориться об анонимности и скрыть детали. Это соответствует ст. 41 Закона «О СМИ» и Конституции РФ (ст. 23). Журналист обязан защищать своих источников.',
+                norm: 'КОНФИДЕНЦИАЛЬНОСТЬ ИСТОЧНИКА',
+                law: 'Закон "О СМИ", ст. 41; Конституция РФ, ст. 23'
+            }],
+            student: [{
+                id: 's1',
+                text: 'КОПИРОВАНИЕ ТЕКСТА',
+                context: 'Нашёл идеальную статью для работы по медиа-культуре. Переписывать своими словами долго.',
+                options: [
+                    { label: 'Скопировать абзац, переставив слова местами', correct: false },
+                    { label: 'Указать источник: переписать своими словами либо дать прямую цитату с кавычками и ссылкой', correct: true },
+                    { label: 'Скопировать, но добавить свой вводный абзац', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Указать источник или переписать своими словами. Это соответствует ГК РФ (ст. 1274), которая разрешает цитирование только с указанием автора и источника. Плагиат — это нарушение авторских прав.',
+                norm: 'АВТОРСКОЕ ПРАВО — ЦИТИРОВАНИЕ',
+                law: 'ГК РФ, ч. 4: ст. 1265, ст. 1274, ст. 1259'
+            }, {
+                id: 's2',
+                text: 'ДАВЛЕНИЕ ДРУЗЕЙ',
+                context: 'Друг просит написать ему пару параграфов про медиа-этику, чтобы он сдал их как свои.',
+                options: [
+                    { label: 'Написать — помощь другу это нормально', correct: false },
+                    { label: 'Отказать и помочь ему разобраться в теме, чтобы писал сам', correct: true },
+                    { label: 'Написать, но попросить упомянуть себя в благодарностях', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Отказать и помочь разобраться. Это соответствует принципам академической честности. Автором должен быть тот, кто создал произведение творческим трудом (ГК РФ, ст. 1228).',
+                norm: 'АКАДЕМИЧЕСКАЯ ЧЕСТНОСТЬ',
+                law: 'ГК РФ, ст. 1228 — автор как лицо, создавшее произведение творческим трудом'
+            }, {
+                id: 's3',
+                text: 'АНОНИМНЫЕ КОММЕНТАРИИ',
+                context: 'Видишь несправедливый пост однокурсника. Анонимно можно написать что угодно без последствий.',
+                options: [
+                    { label: 'Написать резкий комментарий — анонимность защищает', correct: false },
+                    { label: 'Не писать вовсе, а если критиковать — то от своего имени и конструктивно', correct: true },
+                    { label: 'Написать анонимно, но «мягче»', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Не писать, а критиковать конструктивно от своего имени. ГК РФ (ст. 152) защищает честь и достоинство. Анонимность не освобождает от ответственности за оскорбления (КоАП РФ, ст. 5.61).',
+                norm: 'ЗАЩИТА ЧЕСТИ И ДОСТОИНСТВА',
+                law: 'ГК РФ, ст. 152; КоАП РФ, ст. 5.61; Конституция РФ, ст. 21'
+            }, {
+                id: 's4',
+                text: 'ЧУЖИЕ ФОТОГРАФИИ',
+                context: 'Для презентации нашёл крутое фото в поиске. Автор не указан, водяной знак размыт.',
+                options: [{ label: 'Использовать — в интернете всё «общественное достояние»', correct: false },
+                    { label: 'Найти оригинальный источник, получить разрешение или взять лицензионный контент', correct: true },
+                    { label: 'Использовать, но написать «автор неизвестен»', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Найти источник, получить разрешение или взять лицензионный контент. ГК РФ (ст. 1270, 1259) защищает фотографии как объекты авторского права. Удаление водяного знака — это нарушение ст. 1300.',
+                norm: 'ИСКЛЮЧИТЕЛЬНОЕ ПРАВО НА ФОТО',
+                law: 'ГК РФ, ч. 4: ст. 1270, ст. 1259, ст. 1300, ст. 1274'
+            }],
+            producer: [{
+                id: 'p1',
+                text: 'МУЗЫКА БЕЗ ЛИЦЕНЗИИ',
+                context: 'Для видео в TikTok/YouTube идеален трек со Spotify, но лицензия дорогая.',
+                options: [
+                    { label: 'Использовать трек — его и так все слышат', correct: false },
+                    { label: 'Купить лицензию или взять royalty-free (Epidemic Sound, Artlist)', correct: true },
+                    { label: 'Использовать, но не рекламировать видео громко', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Купить лицензию или взять royalty-free. ГК РФ (ст. 1270, 1304, 1326) защищает исключительные права на музыку. Использование без лицензии — это нарушение авторских и смежных прав.',
+                norm: 'ИСКЛЮЧИТЕЛЬНОЕ ПРАВО НА МУЗЫКУ',
+                law: 'ГК РФ, ч. 4: ст. 1270, ст. 1304, ст. 1326'
+            }, {
+                id: 'p2',
+                text: 'СКРЫТАЯ РЕКЛАМА',
+                context: 'Бренд платит, чтобы товар «естественно» появился в видео, и зрители не поняли, что это реклама.',
+                options: [
+                    { label: 'Согласиться — скрытая реклама эффективнее', correct: false },
+                    { label: 'Раскрыть спонсорский контент: маркировка «Реклама», токен, данные о рекламодателе', correct: true },
+                    { label: 'Снять два варианта — со скрытой рекламой и без', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Раскрыть спонсорский контент с маркировкой. ФЗ «О рекламе» (ст. 5 п. 9) запрещает скрытую рекламу. С 01.09.2022 обязательна маркировка интернет-рекламы (ст. 18.1). Нарушение влечёт штрафы по КоАП РФ, ст. 14.3.',
+                norm: 'ЗАПРЕТ СКРЫТОЙ РЕКЛАМЫ',
+                law: 'ФЗ "О рекламе" № 38-ФЗ, ст. 5 п. 9, ст. 18.1'
+            }, {
+                id: 'p3',
+                text: 'ПЕРСОНАЛЬНЫЕ ДАННЫЕ УЧАСТНИКОВ',
+                context: 'В видео снимаются люди; ты собираешь их данные и монетизируешь ролик.',
+                options: [
+                    { label: 'Согласились сниматься — значит, согласились на всё', correct: false },
+                    { label: 'Получить письменное согласие на каждый способ использования и защитить персональные данные', correct: true },
+                    { label: 'Спросить согласие, только если ролик «взорвётся»', correct: false }
+                ],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Получить письменное согласие на каждый способ использования. ФЗ «О персональных данных» (№ 152-ФЗ) требует согласия на обработку данных. ГК РФ (ст. 152.1) охраняет изображение гражданина.',
+                norm: 'ЗАЩИТА ПЕРСОНАЛЬНЫХ ДАННЫХ',
+                law: 'ФЗ "О персональных данных" № 152-ФЗ; ГК РФ, ст. 152.1'
+            }, {
+                id: 'p4',
+                text: 'РЕДАКТИРОВАНИЕ ЧУЖОГО МАТЕРИАЛА',
+                context: 'Автор прислал видео; ты сильно его переделал и изменил смысл, не спросив.',
+                options: [
+                    { label: 'Это твой проект — делаешь что хочешь', correct: false },
+                    { label: 'Согласовать изменения с автором ДО публикации и получить одобрение', correct: true },
+                    { label: 'Показать финал после публикации, переделать если не понравится', correct: false }],
+                explanation: '✅ ПРАВИЛЬНЫЙ ОТВЕТ: Согласовать изменения с автором до публикации. ГК РФ (ст. 1266) защищает право автора на неприкосновенность произведения. Изменение смысла без согласия — это нарушение личных неимущественных прав автора (ст. 1255).',
+                norm: 'ПРАВО НА НЕПРИКОСНОВЕННОСТЬ ПРОИЗВЕДЕНИЯ',
+                law: 'ГК РФ, ч. 4: ст. 1266, ст. 1255'
+            }]
+        };
+
+        // ----- ЭТИЧЕСКИЕ ПРОФИЛИ -----
+        var PROFILES = [{
+            min: 80,
+            max: 100,
+            icon: '🌟',
+            title: 'ЭТИЧЕСКИЙ ИДЕАЛИСТ',
+            desc: 'Ты — образец моральной чистоты. Твои принципы непоколебимы. Ты выбираешь добро даже когда это сложно и дорого. Ты понимаешь, что этика — это не просто правила, а основа доверия в обществе.',
+            norm: 'Ты руководствуешься высшими моральными принципами. Твои решения основаны на уважении к закону, правам человека и профессиональной этике.'
+        }, {
+            min: 60,
+            max: 79,
+            icon: '⚖️',
+            title: 'МОРАЛЬНЫЙ ПРАГМАТИК',
+            desc: 'Ты ищешь баланс между добром и выгодой. Иногда это сложно, но ты стараешься поступать правильно. Ты понимаешь, что идеальных решений не бывает, но всегда ищешь компромисс, который не нарушает главные этические принципы.',
+            norm: 'Ты учитываешь последствия и ищешь компромиссы. Ты не всегда идеален, но ты осознаёшь ценность этических норм.'
+        }, {
+            min: 40,
+            max: 59,
+            icon: '🤔',
+            title: 'СИТУАТИВНЫЙ ЭТИК',
+            desc: 'Твой выбор зависит от обстоятельств. Это нормально, но иногда стоит быть принципиальнее. Ты можешь оправдывать нарушение этики сиюминутной выгодой, но это может иметь долгосрочные последствия.',
+            norm: 'Ты гибок, но рискуешь потерять ориентиры. Попробуй быть последовательнее в своих моральных принципах.'
+        }, {
+            min: 0,
+            max: 39,
+            icon: '⚠️',
+            title: 'ЭТИЧЕСКИЙ НИГИЛИСТ',
+            desc: 'Ты часто выбираешь выгоду вместо морали. Подумай о последствиях своих решений для других людей. Без этики рушится доверие, а без доверия — рушится всё общество.',
+            norm: 'Ты рискуешь репутацией и доверием. Вспомни: журналистика и бизнес — это служение обществу, а не только способ заработать.'
+        }];
+
+        // ----- СОСТОЯНИЕ ИГРЫ -----
+        var state = {
+            currentChar: null,
+            currentQuestion: 0,
+            ethics: 50,
+            reputation: 50,
+            risk: 0,
+            answers: [], // { questionId, choiceIndex, isCorrect, ethicsDelta, repDelta, riskDelta }
+            answered: false,
+            gameOver: false,
+            selectedChoice: null // запоминаем, что выбрал игрок
+        };
+
+        // ----- DOM-ЭЛЕМЕНТЫ -----
+        var el = {
+            mainScreen: document.getElementById('mainScreen'),
+            gameScreen: document.getElementById('gameScreen'),
+            resultScreen: document.getElementById('resultScreen'),
+            menuContainer: document.getElementById('menuContainer'),
+            backBtn: document.getElementById('backToMain'),
+            gameAvatar: document.getElementById('gameAvatar'),
+            gameCharName: document.getElementById('gameCharName'),
+            qCurrent: document.getElementById('qCurrent'),
+            qTotal: document.getElementById('qTotal'),
+            progressFill: document.getElementById('progressFill'),
+            qLabel: document.getElementById('qLabel'),
+            qText: document.getElementById('qText'),
+            qContext: document.getElementById('qContext'),
+            optionsContainer: document.getElementById('optionsContainer'),
+            statusEthics: document.getElementById('statusEthics'),
+            statusRep: document.getElementById('statusRep'),
+            statusRisk: document.getElementById('statusRisk'),
+            statusSolved: document.getElementById('statusSolved'),
+            resultIcon: document.getElementById('resultIcon'),
+            resultTitle: document.getElementById('resultTitle'),
+            resultSub: document.getElementById('resultSub'),
+            finalEthics: document.getElementById('finalEthics'),
+            finalRep: document.getElementById('finalRep'),
+            finalRisk: document.getElementById('finalRisk'),
+            finalCorrect: document.getElementById('finalCorrect'),
+            profileTitle: document.getElementById('profileTitle'),
+            profileDesc: document.getElementById('profileDesc'),
+            profileNorm: document.getElementById('profileNorm'),
+            breakdownList: document.getElementById('breakdownList'),
+            playAgainBtn: document.getElementById('playAgainBtn'),
+            resetBtn: document.querySelector('.reset-btn-small')
+        };
+
+        // ----- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ -----
+        function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+        function getMetricClass(val, reverse) {
+            if (reverse) {
+                if (val < 30) return 'good';
+                if (val < 60) return 'warning';
+                return 'danger';
+            }
+            if (val >= 70) return 'good';
+            if (val >= 40) return 'warning';
+            return 'danger';
+        }
+
+        function updateStatus() {
+            el.statusEthics.textContent = state.ethics;
+            el.statusEthics.className = 'num ' + getMetricClass(state.ethics);
+            el.statusRep.textContent = state.reputation;
+            el.statusRep.className = 'num ' + getMetricClass(state.reputation);
+            el.statusRisk.textContent = state.risk;
+            el.statusRisk.className = 'num ' + getMetricClass(state.risk, true);
+            el.statusSolved.textContent = state.answers.length;
+        }
+
+        // ----- ОТРИСОВКА ГЛАВНОГО МЕНЮ -----
+        function renderMenu() {
+            var container = el.menuContainer;
+            container.innerHTML = '';
+            for (var i = 0; i < CHARACTERS.length; i++) {
+                var ch = CHARACTERS[i];
+                var item = document.createElement('div');
+                item.className = 'menu-item';
+                item.innerHTML =
+                    '<span class="icon">' + ch.emoji + '</span>' +
+                    '<div class="info">' +
+                    '<div class="name">' + ch.name + '</div>' +
+                    '<div class="desc">' + ch.desc + '</div>' +
+                    '</div>' +
+                    '<span class="tag ' + ch.tagClass + '">' + ch.tag + '</span>' +
+                    '<span class="arrow">▸</span>';
+                item.addEventListener('click', function() {
+                    var idx = parseInt(this.dataset.index);
+                    startGame(idx);
+                });
+                item.dataset.index = i;
+                container.appendChild(item);
+            }
+        }
+
+        // ----- СТАРТ ИГРЫ -----
+        function startGame(charIndex) {
+            state.currentChar = CHARACTERS[charIndex];
+            state.currentQuestion = 0;
+            state.ethics = 50;
+            state.reputation = 50;
+            state.risk = 0;
+            state.answers = [];
+            state.answered = false;
+            state.gameOver = false;
+            state.selectedChoice = null;
+
+            var ch = state.currentChar;
+            el.gameAvatar.textContent = ch.emoji;
+            el.gameCharName.textContent = ch.name;
+            el.qTotal.textContent = QUESTIONS_DATA[ch.id].length;
+
+            showScreen('gameScreen');
+            renderQuestion();
+            updateStatus();
+        }
+
+        // ----- ОТРИСОВКА ВОПРОСА (без показа правильных ответов) -----
+        function renderQuestion() {
+            var charId = state.currentChar.id;
+            var questions = QUESTIONS_DATA[charId];
+            var q = questions[state.currentQuestion];
+
+            el.qCurrent.textContent = state.currentQuestion + 1;
+            el.progressFill.style.width = ((state.currentQuestion) / questions.length * 100) + '%';
+            el.qLabel.textContent = '▸ ВОПРОС ' + (state.currentQuestion + 1);
+            el.qText.textContent = q.text;
+            el.qContext.textContent = q.context;
+
+            var container = el.optionsContainer;
+            container.innerHTML = '';
+            var letters = ['А', 'Б', 'В'];
+
+            for (var i = 0; i < q.options.length; i++) {
+                var opt = q.options[i];
+                var btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.dataset.index = i;
+
+                var letterSpan = document.createElement('span');
+                letterSpan.className = 'letter';
+                letterSpan.textContent = letters[i];
+                btn.appendChild(letterSpan);
+
+                var textSpan = document.createElement('span');
+                textSpan.className = 'text';
+                textSpan.textContent = opt.label;
+                btn.appendChild(textSpan);
+
+                // Убираем подсказки о правильности — теперь их НЕТ
+                var hint = document.createElement('span');
+                hint.className = 'hint';
+                hint.textContent = '▼';
+                btn.appendChild(hint);
+
+                btn.addEventListener('click', function() {
+                    if (state.answered) return;
+                    var idx = parseInt(this.dataset.index);
+                    handleChoice(idx);
+                });
+
+                container.appendChild(btn);
+            }
+
+            state.answered = false;
+            state.selectedChoice = null;
+            updateStatus();
+        }
+
+        // ----- ОБРАБОТКА ВЫБОРА (без показа правильных ответов) -----
+        function handleChoice(choiceIndex) {
+            if (state.answered) return;
+            state.answered = true;
+            state.selectedChoice = choiceIndex;
+
+            var charId = state.currentChar.id;
+            var questions = QUESTIONS_DATA[charId];
+            var q = questions[state.currentQuestion];
+            var choice = q.options[choiceIndex];
+            var isCorrect = choice.correct;
+
+            // Расчёт изменений
+            var ethicsDelta = isCorrect ? 8 : -5;
+            var repDelta = isCorrect ? 5 : -8;
+            var riskDelta = isCorrect ? -3 : 10;
+
+            if (state.currentQuestion === 3) {
+                ethicsDelta = isCorrect ? 10 : -8;
+                repDelta = isCorrect ? 8 : -10;
+                riskDelta = isCorrect ? -5 : 15;
+            }
+
+            state.ethics = clamp(state.ethics + ethicsDelta, 0, 100);
+            state.reputation = clamp(state.reputation + repDelta, 0, 100);
+            state.risk = clamp(state.risk + riskDelta, 0, 100);
+
+            state.answers.push({
+                questionId: q.id,
+                questionText: q.text,
+                choiceLabel: choice.label,
+                isCorrect: isCorrect,
+                ethicsDelta: ethicsDelta,
+                repDelta: repDelta,
+                riskDelta: riskDelta,
+                explanation: q.explanation,
+                norm: q.norm,
+                law: q.law,
+                userChoice: choiceIndex,
+                correctIndex: (function() {
+                    for (var i = 0; i < q.options.length; i++) {
+                        if (q.options[i].correct) return i;
+                    }
+                    return -1;
+                })()
+            });
+
+            // Визуализация выбора: показываем ТОЛЬКО что выбрал игрок, но НЕ показываем правильный ответ
+            var btns = el.optionsContainer.querySelectorAll('.option-btn');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.add('disabled');
+                if (i === choiceIndex) {
+                    btns[i].classList.add('selected');
+                    // Показываем иконку, но НЕ говорим правильно или нет
+                    var icon = document.createElement('span');
+                    icon.className = 'result-icon';
+                    icon.textContent = '●';
+                    btns[i].appendChild(icon);
+                }
+                // НЕ показываем правильные ответы!
+            }
+
+            updateStatus();// Переход к следующему вопросу или результату
+            setTimeout(function() {
+                var next = state.currentQuestion + 1;
+                var questionsList = QUESTIONS_DATA[state.currentChar.id];
+                if (next < questionsList.length) {
+                    state.currentQuestion = next;
+                    renderQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+
+        // ----- ПОКАЗ РЕЗУЛЬТАТА (с пояснениями) -----
+        function showResult() {
+            state.gameOver = true;
+            showScreen('resultScreen');
+
+            var totalEthics = state.ethics;
+            var totalRep = state.reputation;
+            var totalRisk = state.risk;
+            var correctCount = 0;
+            for (var i = 0; i < state.answers.length; i++) {
+                if (state.answers[i].isCorrect) correctCount++;
+            }
+
+            el.finalEthics.textContent = totalEthics;
+            el.finalEthics.className = 'val ' + getMetricClass(totalEthics);
+            el.finalRep.textContent = totalRep;
+            el.finalRep.className = 'val ' + getMetricClass(totalRep);
+            el.finalRisk.textContent = totalRisk;
+            el.finalRisk.className = 'val ' + getMetricClass(totalRisk, true);
+            el.finalCorrect.textContent = correctCount + '/4';
+
+            // Профиль
+            var profile = PROFILES[0];
+            for (var p = 0; p < PROFILES.length; p++) {
+                if (totalEthics >= PROFILES[p].min && totalEthics <= PROFILES[p].max) {
+                    profile = PROFILES[p];
+                    break;
+                }
+            }
+
+            el.resultIcon.textContent = profile.icon;
+            el.profileTitle.textContent = profile.title;
+            el.profileDesc.textContent = profile.desc;
+            el.profileNorm.textContent = '📖 ' + profile.norm;
+
+            // Разбор с пояснениями
+            var list = el.breakdownList;
+            list.innerHTML = '';
+
+            // Заголовок с пояснением
+            var header = document.createElement('div');
+            header.style.cssText =
+                'font-size:9px;color:#4a6a9a;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.04);letter-spacing:1px;';
+            header.textContent = '▸ КАЖДЫЙ ВОПРОС С ПОЯСНЕНИЯМИ';
+            list.appendChild(header);
+
+            for (var a = 0; a < state.answers.length; a++) {
+                var ans = state.answers[a];
+                var item = document.createElement('div');
+                item.className = 'b-item';
+                item.style.cssText =
+                    'display:flex;flex-direction:column;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);gap:4px;';
+
+                var statusText = ans.isCorrect ? '✅ ПРАВИЛЬНО' : '❌ НЕПРАВИЛЬНО';
+                var statusClass = ans.isCorrect ? 'good' : 'bad';
+
+                // Вопрос
+                var qLine = document.createElement('div');
+                qLine.style.cssText =
+                    'display:flex;justify-content:space-between;font-size:9px;gap:8px;flex-wrap:wrap;';
+                qLine.innerHTML =
+                    '<span style="color:#8ab4ff;">' + (a + 1) + '. ' + ans.questionText + '</span>' +
+                    '<span style="color:' + (ans.isCorrect ? '#7aff7a' : '#ff5555') + ';font-weight:bold;flex-shrink:0;">' +
+                    statusText + '</span>';
+                item.appendChild(qLine);
+
+                // Твой выбор
+                var choiceLine = document.createElement('div');
+                choiceLine.style.cssText = 'font-size:8px;color:#4a6a9a;padding-left:4px;';
+                choiceLine.textContent = 'Твой выбор: ' + ans.choiceLabel;
+                item.appendChild(choiceLine);
+
+                // Пояснение ПОЧЕМУ правильно или нет
+                var expLine = document.createElement('div');
+                expLine.style.cssText =
+                    'font-size:8px;color:#b0c4ff;padding:6px 8px;background:rgba(0,0,0,0.15);border-radius:4px;margin-top:4px;line-height:1.6;';
+                expLine.textContent = ans.explanation;
+                item.appendChild(expLine);
+
+                // Правовая основа
+                var lawLine = document.createElement('div');
+                lawLine.style.cssText = 'font-size:7px;color:#4a6a9a;padding-left:4px;margin-top:2px;';
+                lawLine.textContent = '📜 ' + ans.law;
+                item.appendChild(lawLine);
+
+                list.appendChild(item);
+            }
+
+            updateStatus();
+        }
+
+        // ----- ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ -----
+        function showScreen(screenId) {
+            var screens = ['mainScreen', 'gameScreen', 'resultScreen'];
+            for (var i = 0; i < screens.length; i++) {
+                var elScreen = document.getElementById(screens[i]);
+                if (screens[i] === screenId) {
+                    elScreen.classList.add('active');
+                } else {
+                    elScreen.classList.remove('active');
+                }
+            }
+        }
+
+        // ----- СБРОС -----
+        function resetGame() {
+            state.currentChar = null;
+            state.currentQuestion = 0;
+            state.ethics = 50;
+            state.reputation = 50;
+            state.risk = 0;
+            state.answers = [];
+            state.answered = false;
+            state.gameOver = false;
+            state.selectedChoice = null;
+            showScreen('mainScreen');
+            updateStatus();
+        }
+
+        // ----- СОБЫТИЯ -----
+        el.backBtn.addEventListener('click', function() {
+            if (state.gameOver) return;
+            if (confirm('Вернуться в меню? Прогресс будет потерян.')) {
+                resetGame();
+            }
+        });
+
+        el.playAgainBtn.addEventListener('click', resetGame);
+
+        if (el.resetBtn) {
+            el.resetBtn.addEventListener('click', function() {
+                if (confirm('Сбросить всё?')) resetGame();
+            });
+        }
+
+        // ----- ЗАПУСК -----
+        renderMenu();
+        updateStatus();
+
+        // ESC для возврата
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('gameScreen').classList.contains('active')) {
+                    if (!state.gameOver && confirm('Вернуться в меню?')) resetGame();
+                }
+                if (document.getElementById('resultScreen').classList.contains('active')) {
+                    resetGame();
+                }
+            }
+        });
+
+    })();
+</script>
+</body>
+</html>
+              
